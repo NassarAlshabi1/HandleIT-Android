@@ -555,12 +555,27 @@ val signRotatedNightlyApk by tasks.registering {
     }
 }
 
+val apkRotationSigningConfigured =
+    listOf(
+        "APK_ROTATION_NEW_STORE_FILE",
+        "APK_ROTATION_NEW_STORE_PASSWORD",
+        "APK_ROTATION_NEW_KEY_ALIAS",
+        "APK_ROTATION_NEW_KEY_PASSWORD",
+        "APK_ROTATION_LINEAGE_FILE",
+    ).all { propertyName ->
+        !localProperties.getProperty(propertyName).isNullOrBlank()
+    }
+
 tasks.matching { it.name == "assembleRelease" }.configureEach {
-    finalizedBy(signRotatedReleaseApk)
+    if (apkRotationSigningConfigured) {
+        finalizedBy(signRotatedReleaseApk)
+    }
 }
 
 tasks.matching { it.name == "assembleNightly" }.configureEach {
-    finalizedBy(signRotatedNightlyApk)
+    if (apkRotationSigningConfigured) {
+        finalizedBy(signRotatedNightlyApk)
+    }
 }
 
 tasks.named("preBuild") {
