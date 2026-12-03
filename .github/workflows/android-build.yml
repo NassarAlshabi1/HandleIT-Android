@@ -236,6 +236,11 @@ jobs:
             workflow_dispatch) gradle_task="$DISPATCH_GRADLE_TASK" ;;
             *) echo "Unsupported workflow event: $EVENT_NAME" >&2; exit 2 ;;
           esac
+          # Bound memory usage on hosted runners: release/native builds with high
+          # worker parallelism can starve the runner and drop its connection.
+          if [ "$gradle_task" != "assembleDebug" ]; then
+            printf '\n# CI memory guard for hosted runners (appended by CI)\norg.gradle.workers.max=4\norg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx2048m\n' >> gradle.properties
+          fi
           chmod +x ./gradlew
           ./gradlew "$gradle_task" --stacktrace --no-daemon
 
