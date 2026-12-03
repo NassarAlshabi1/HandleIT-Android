@@ -239,7 +239,15 @@ jobs:
           # Bound memory usage on hosted runners: release/native builds with high
           # worker parallelism can starve the runner and drop its connection.
           if [ "$gradle_task" != "assembleDebug" ]; then
-            printf '\n# CI memory guard for hosted runners (appended by CI)\norg.gradle.workers.max=4\norg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx2048m\n' >> gradle.properties
+            printf '\n# CI memory guard for hosted runners (appended by CI)\norg.gradle.workers.max=4\norg.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx6144m\n' >> gradle.properties
+            # Add a swap buffer so heavy release builds survive memory spikes.
+            if [ "$(swapon --show | wc -l)" -eq 0 ]; then
+              sudo fallocate -l 4G /swapfile
+              sudo chmod 600 /swapfile
+              sudo mkswap /swapfile
+              sudo swapon /swapfile
+            fi
+            free -h || true
           fi
           chmod +x ./gradlew
           ./gradlew "$gradle_task" --stacktrace --no-daemon
